@@ -1,0 +1,17 @@
+풀모자 FullMoza - 번호판 자동 모자이크 (plate-mosaic) v1.0
+Copyright (C) 2026 wonmoxxx-star
+
+이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)
+조건으로 배포됩니다. 전문은 LICENSE 파일을 확인하세요.
+
+포함·사용하는 오픈소스 구성 요소:
+- sumems/rusdi-yolo26n-vehicle-plate-id 모델 — AGPL-3.0
+  https://huggingface.co/sumems/rusdi-yolo26n-vehicle-plate-id
+- tinylens/license-plate-detector-base 모델 — Apache License 2.0
+  https://huggingface.co/tinylens/license-plate-detector-base
+- FFmpeg (별도 프로세스 실행, GPL 빌드로 취급) — https://ffmpeg.org
+- OpenCV — Apache License 2.0, https://opencv.org
+- ONNX Runtime / DirectML — MIT License,
+  https://github.com/microsoft/onnxruntime
+- NumPy — BSD 3-Clause, https://numpy.org
+- Python — PSF License, https://www.python.org

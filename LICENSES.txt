@@ -1,0 +1,40 @@
+풀모자 FullMoza v1.0 — 라이선스 고지
+==========================================
+
+프로그램 저작권: © 2026 wonmoxxx-star
+(아래 모델·라이브러리 저작권은 각 권리자에게 있습니다.)
+
+이 프로그램은 GNU Affero General Public License v3.0 (AGPL-3.0)
+조건으로 배포됩니다. 소스 코드는 아래 주소에서 받을 수 있습니다.
+
+  소스 코드: https://github.com/wonmoxxx-star/plate-mosaic
+
+구매자는 AGPL-3.0 조건에 따라 이 프로그램을 복사·수정·재배포할
+권리가 있습니다. 라이선스 전문은 소스 저장소의 LICENSE 파일을
+확인하세요. https://www.gnu.org/licenses/agpl-3.0.html
+
+[AI 모델]
+1. sumems/rusdi-yolo26n-vehicle-plate-id (models/sumems.onnx)
+   - 라이선스: AGPL-3.0 (Ultralytics YOLO26 기본 가중치에서 상속)
+   - 출처: https://huggingface.co/sumems/rusdi-yolo26n-vehicle-plate-id
+2. tinylens/license-plate-detector-base (models/tinylens-base.onnx)
+   - 라이선스: Apache License 2.0
+   - 출처: https://huggingface.co/tinylens/license-plate-detector-base
+   - 학습 데이터: Open Images V7 (주석 CC BY 4.0, 이미지 CC BY 2.0)
+
+[라이브러리/도구]
+3. FFmpeg (ffmpeg.exe) — 별도 프로세스로 실행
+   - 라이선스: GPL (libx264 등 GPL 구성 요소를 포함한 빌드로 취급)
+   - 출처: https://ffmpeg.org
+   - FFmpeg 소스는 위 공식 사이트에서 받을 수 있습니다.
+4. OpenCV (packages/cv2) — Apache License 2.0, https://opencv.org
+5. ONNX Runtime / DirectML (packages/onnxruntime, wheels/)
+   — MIT License, https://github.com/microsoft/onnxruntime
+6. NumPy (packages/numpy) — BSD 3-Clause, https://numpy.org
+7. Python (runtime/) — PSF License, https://www.python.org
+8. Microsoft Visual C++ 런타임 DLL (runtime/msvcp140*.dll 등) — Microsoft 재배포 가능 파일, https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
+
+각 라이선스 전문은 해당 프로젝트 웹사이트에서 확인할 수 있습니다.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+AGPL-3.0: https://www.gnu.org/licenses/agpl-3.0.html
+MIT License: https://opensource.org/licenses/MIT

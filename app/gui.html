@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<!-- 번호판 자동 모자이크 (plate-mosaic) v1.0
+     Copyright (C) 2026 wonmoxxx-star
+     AGPL-3.0으로 배포됩니다. / Distributed under AGPL-3.0. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>풀모자 FullMoza - 번호판 자동 모자이크 / License Plate Auto Mosaic</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Malgun Gothic", sans-serif; margin: 0; background: #f4f6f9; color: #1c2430; }
+  header { background: #0b3d91; color: #fff; padding: 18px 28px; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 6px 0 0; font-size: 15px; opacity: .92; }
+  main { max-width: 1020px; margin: 0 auto; padding: 18px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 16px; font-size: 19px; font-weight: bold; border: 2px solid #0b3d91;
+                 background: #fff; color: #0b3d91; border-radius: 12px; cursor: pointer; }
+  .tabs button.active { background: #0b3d91; color: #fff; }
+  .card { background: #fff; border-radius: 14px; padding: 20px; margin-bottom: 16px;
+          box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 12px; font-size: 19px; }
+  .drop { border: 3px dashed #9db8dd; border-radius: 12px; padding: 30px; text-align: center;
+          font-size: 18px; color: #345; background: #eef4fc; }
+  .drop.over { border-color: #0b3d91; background: #dceaff; }
+  button.big { background: #0b66cc; color: #fff; border: 0; border-radius: 12px;
+               padding: 18px 30px; font-size: 21px; font-weight: bold; cursor: pointer; }
+  button.big:disabled { background: #a9bcd4; cursor: default; }
+  button.normal { background: #fff; border: 2px solid #7d93b2; color: #1c3a5e; border-radius: 10px;
+                  padding: 12px 18px; font-size: 16px; cursor: pointer; }
+  button.normal:disabled { opacity: .45; cursor: default; }
+  ul.files { list-style: none; padding: 0; margin: 12px 0 0; }
+  ul.files li { display: flex; justify-content: space-between; align-items: center;
+                padding: 10px 12px; border: 1px solid #dde5ef; border-radius: 8px; margin-bottom: 6px;
+                font-size: 15px; word-break: break-all; }
+  ul.files button { border: 0; background: none; color: #c0392b; font-size: 16px; cursor: pointer; }
+  input[type=text] { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #b9c9de;
+                     border-radius: 10px; }
+  label.mode { display: block; padding: 10px 12px; border: 2px solid #dde5ef; border-radius: 10px;
+               margin-bottom: 8px; font-size: 17px; cursor: pointer; }
+  label.mode:has(input:checked) { border-color: #0b66cc; background: #eef4fc; }
+  label.check { display: block; font-size: 16px; padding: 6px 0; cursor: pointer; }
+  .barwrap { height: 28px; background: #e2e9f2; border-radius: 14px; overflow: hidden; margin: 14px 0 8px; }
+  .bar { height: 100%; width: 0%; background: #0b66cc; transition: width .3s; }
+  #status, #mStatus { font-size: 17px; min-height: 26px; }
+  #log { background: #10161f; color: #cfe3ff; border-radius: 10px; padding: 12px; font-size: 13px;
+         height: 110px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .warn { background: #fff4e5; border: 2px solid #e8a33d; border-radius: 12px; padding: 14px 18px;
+          font-size: 16px; }
+  .browser { border: 2px solid #b9c9de; border-radius: 12px; padding: 14px; margin-top: 12px; display: none; }
+  .browser .path { font-size: 15px; color: #345; margin-bottom: 10px; word-break: break-all; }
+  .browser .items { max-height: 300px; overflow-y: auto; }
+  .browser .item { padding: 9px 10px; border-radius: 8px; font-size: 16px; cursor: pointer; }
+  .browser .item:hover { background: #eef4fc; }
+  .videowrap { position: relative; background: #111; border-radius: 12px; overflow: hidden;
+               aspect-ratio: 16 / 9; }
+  .videowrap.has-video { aspect-ratio: auto; }
+  .videowrap video { width: 100%; display: block; }
+  .videowrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+  .videowrap .drophint { position: absolute; inset: 14px; border: 3px dashed #5b7ba6;
+                         border-radius: 12px; display: flex; flex-direction: column;
+                         align-items: center; justify-content: center; text-align: center;
+                         font-size: 19px; color: #d7e5f7; pointer-events: none; padding: 20px; }
+  .videowrap .drophint .en { font-size: 13px; color: #9db8dd; }
+  .videowrap.has-video .drophint { display: none; }
+  .videowrap.over { outline: 4px solid #0b66cc; outline-offset: -4px; }
+  .videowrap.over .drophint { border-color: #7db4f2; color: #fff; background: rgba(11,102,204,.25); }
+  button.rangebtn { padding: 10px 12px; font-size: 15px; }
+  button.rangebtn .en { font-size: 11px; }
+  /* Q/E/W/R/S 다섯 버튼을 한 줄에: 전체 크기를 줄이고 줄바꿈 금지 */
+  .manual-actions { display: flex; gap: 8px; flex-wrap: nowrap; align-items: flex-end; margin-top: 10px; }
+  .manual-actions .range-col { display: flex; flex-direction: column; gap: 4px; flex: 1.15 1 0; min-width: 0; }
+  .manual-actions button.manualbtn { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 15px;
+                                     line-height: 1.3; word-break: keep-all; min-height: 66px; }
+  .manual-actions .range-col button.manualbtn { flex: none; width: 100%; }
+  .manual-actions button.manualbtn .en { font-size: 10.5px; }
+  .hidden { display: none; }
+  footer { text-align: center; padding: 10px 0 30px; }
+  .listhead { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  .listhead h3 { margin: 0; font-size: 17px; }
+  .listhead h3.hasfiles { color: #1a8a3c; }
+  .listhead h3.hasfiles .en { color: #1a8a3c; opacity: .75; }
+  .pathrow { display: flex; gap: 8px; }
+  .pathrow input { flex: 1; }
+  .pathrow button { font-size: 20px; padding: 8px 16px; }
+  .playerctl { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .playerctl input[type=range] { flex: 1; height: 28px; }
+  .browser .pickhere { background: #0b66cc; color: #fff; font-weight: bold; text-align: center; }
+  .browser .pickhere:hover { background: #0b55aa; }
+  ul.files li.trackitem { cursor: pointer; }
+  ul.files li.trackitem:hover { background: #eef4fc; }
+  ul.files li.trackitem.selected { border-color: #e8a33d; background: #fff4e5; }
+  ul.files li.trackitem.arrow { border-color: #e5a3a3; background: #fff2f2; }
+  ul.files li.trackitem.arrow.selected { border-color: #d92b2b; background: #ffe3e3; }
+  ul.files .track-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+                            justify-content: flex-end; margin-left: 10px; }
+  ul.files .track-actions button { border: 1px solid #b9c9de; background: #fff; color: #1c3a5e;
+                                   border-radius: 8px; padding: 6px 9px; font-size: 13px;
+                                   line-height: 1.25; white-space: nowrap; }
+  ul.files .track-actions button:hover { background: #eef4fc; }
+  ul.files .track-actions button.delete { border-color: transparent; background: none;
+                                          color: #c0392b; font-size: 15px; }
+  button.arrowbtn { background: #d92b2b; }
+  button.arrowbtn:disabled { background: #d9a9a9; }
+  .videowrap:focus { outline: 3px solid #0b66cc; outline-offset: 2px; }
+  #timeLabel { font-variant-numeric: tabular-nums; }
+  .en { display: block; font-size: 12px; font-weight: normal; color: #6b7a8d; margin-top: 2px; line-height: 1.35; }
+  .en-inline { font-size: 12px; font-weight: normal; color: #6b7a8d; }
+  header .en { color: rgba(255,255,255,.75); font-size: 13px; }
+  .tabs button .en { color: inherit; opacity: .65; }
+  button.big .en, .browser .pickhere .en { color: rgba(255,255,255,.8); }
+  .drop .en { font-size: 13px; }
+  label.mode .en, label.check .en { margin-left: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>풀모자 FullMoza<span class="en">번호판 자동 모자이크 · License Plate Auto Mosaic</span></h1>
+</header>
+<main>
+  <div class="tabs">
+    <button id="tabBtnAuto" class="active" onclick="showTab('auto')">1. 자동 모자이크<span class="en">Auto Mosaic</span></button>
+    <button id="tabBtnManual" onclick="showTab('manual')">2. 수동 보정 (놓친 번호판 가리기)<span class="en">Manual Fix (cover missed plates)</span></button>
+  </div>
+
+  <!-- ===================== 자동 ===================== -->
+  <section id="tabAuto">
+    <div class="card">
+      <h2>① 영상 고르기<span class="en">Choose videos</span></h2>
+      <div class="drop" id="drop">여기에 영상 파일을 끌어다 놓으세요<br>(여러 개도 됩니다)<span class="en">Drag and drop video files here (multiple files OK)</span></div>
+      <div class="row" style="margin-top:12px">
+        <button class="normal" onclick="pickNative('auto')">📁 폴더에서 영상 고르기<span class="en">Choose videos from folder</span></button>
+      </div>
+      <div class="browser" id="browserAuto"></div>
+      <div class="listhead">
+        <h3 id="fileListTitle">영상 목록<span class="en">Video list</span></h3>
+        <button class="normal" id="btnClearFiles" onclick="clearFiles()" disabled>목록 모두 빼기<span class="en">Clear list</span></button>
+      </div>
+      <ul class="files" id="fileList"></ul>
+    </div>
+
+    <div class="card">
+      <h2>② 결과 저장 폴더<span class="en">Output folder</span></h2>
+      <div class="pathrow">
+        <input type="text" id="outDir" placeholder="비워 두면 원본 옆에 _모자이크결과 폴더를 만들어 저장합니다 (지정한 폴더는 다음 실행 때도 기억합니다) / Leave empty to save in a _모자이크결과 folder next to the original (your choice is remembered)">
+        <button class="normal" onclick="pickNative('outdir')" title="폴더 선택 / Choose folder">📁</button>
+      </div>
+      <div class="browser" id="browserOutDir"></div>
+    </div>
+
+    <div class="card">
+      <h2>③ 얼마나 꼼꼼하게 할까요?<span class="en">How thorough?</span></h2>
+      <label class="mode"><input type="radio" name="mode" value="veryfast"> <b>매우 빠름</b> — 오래된 PC용 (놓치는 번호판이 늘 수 있어 수동 보정 권장)<span class="en"><b>Very Fast</b> — for older PCs (may miss more plates; manual fix recommended)</span></label>
+      <label class="mode"><input type="radio" name="mode" value="fast"> <b>빠름</b> — 급할 때 (놓치는 번호판이 늘 수 있음)<span class="en"><b>Fast</b> — when in a hurry (may miss more plates)</span></label>
+      <label class="mode"><input type="radio" name="mode" value="balanced" checked> <b>보통</b> — 추천 (속도와 정확도의 균형)<span class="en"><b>Normal</b> — recommended (balance of speed and accuracy)</span></label>
+      <label class="mode"><input type="radio" name="mode" value="precise"> <b>정밀</b> — 가장 꼼꼼함 (시간이 오래 걸림)<span class="en"><b>Precise</b> — most thorough (takes longer)</span></label>
+      <label class="check"><input type="checkbox" id="keepRes"> 원본 해상도 유지 (기본: 너비 1280으로 줄여 저장)<span class="en">Keep original resolution (default: resize to width 1280)</span></label>
+      <label class="check"><input type="checkbox" id="recordLog"> 처리 기록 텍스트 파일(.txt) 만들기 (기본: 만들지 않음)<span class="en">Create a processing log text file (.txt) (default: off)</span></label>
+      <label class="check"><input type="checkbox" id="autoExit"> 영상 처리 끝나면 프로그램 자동 종료 (수동 보정 저장 완료 시에도 종료)<span class="en">Quit automatically when processing finishes (also after manual save)</span></label>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <button class="big" id="btnStart" onclick="startAuto()">▶ 모자이크 시작<span class="en">Start mosaic</span></button>
+        <button class="normal" id="btnCancel" onclick="cancelJob()" disabled>취소<span class="en">Cancel</span></button>
+        <button class="normal" id="btnOpenOut" onclick="openOutFolder()">결과 폴더 열기<span class="en">Open output folder</span></button>
+        <button class="normal" id="btnGoManual" onclick="goManual()">수동 보정으로 가기 →<span class="en">Go to manual fix</span></button>
+      </div>
+      <div class="barwrap"><div class="bar" id="bar"></div></div>
+      <div id="status">영상을 추가한 뒤 [모자이크 시작]을 누르세요. <span class="en-inline">Add videos, then press [Start mosaic].</span></div>
+      <div id="log" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 수동 ===================== -->
+  <section id="tabManual" class="hidden">
+    <div class="card">
+      <h2>놓친 번호판 가리기<span class="en">Cover missed plates</span></h2>
+      <p style="font-size:16px;margin-top:0">
+        순서: ① 결과 영상 열기 → ② 재생·슬라이더로 놓친 번호판이 보이는 장면 찾기 →
+        ③ 번호판을 마우스로 드래그 → ④ [이 구간 가리기 추가] → ⑤ [보정 영상 저장]
+        (차량 표시 화살표는 트렁크를 드래그한 뒤 [이 구간 화살표 추가])
+        <span class="en">Steps: ① Open the result video → ② Find the scene with the missed plate using play/slider →
+        ③ Drag a box over the plate → ④ [Add cover for this range] → ⑤ [Save corrected video]
+        (For a vehicle arrow, drag over the trunk, then [Add arrow for this range].)</span>
+      </p>
+      <div class="row">
+        <button class="normal" onclick="pickNative('manual')">📁 결과 영상 열기<span class="en">Open result video</span></button>
+        <span id="mVideoName" style="font-size:16px">아직 영상을 열지 않았습니다. <span class="en-inline">No video opened yet.</span></span>
+      </div>
+      <div class="browser" id="browserManual"></div>
+    </div>
+
+    <div class="card">
+      <div class="videowrap" id="videoWrap" tabindex="0" title="여기에 결과 영상을 끌어다 놓으세요. 영상을 누른 뒤 스페이스바로 재생/일시정지, 화살표로 이동 / Drag and drop the result video here. Click the video, then Space to play/pause, arrow keys to seek">
+        <video id="player" preload="auto" playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="drophint" id="dropHint">여기에 결과 영상을 끌어다 놓으세요<span class="en">Drag and drop the result video here</span></div>
+      </div>
+      <div class="barwrap" style="width:100%;margin:10px 0 0"><div class="bar" id="mBar"></div></div>
+      <div class="playerctl">
+        <button class="normal" id="btnPlay" onclick="togglePlay()" disabled>▶ 재생<span class="en-inline">Play</span></button>
+        <input type="range" id="seek" min="0" max="10000" value="0" disabled>
+        <span id="timeLabel" style="font-size:15px;min-width:140px;text-align:right">0:00.00 / 0:00.00</span>
+      </div>
+      <div class="manual-actions">
+        <div class="range-col">
+          <span id="startTimeLabel" style="font-size:16px;font-weight:bold;color:#1a5;min-height:22px;text-align:center"></span>
+          <button class="normal manualbtn" id="btnSetStart" onclick="setRange('start')" disabled>여기부터 가리기 (시작 지정) [Q]<span class="en">Cover from here (set start) [Q]</span></button>
+        </div>
+        <div class="range-col">
+          <span id="endTimeLabel" style="font-size:16px;font-weight:bold;color:#1a5;min-height:22px;text-align:center"></span>
+          <button class="normal manualbtn" id="btnSetEnd" onclick="setRange('end')" disabled>여기까지 가리기 (끝 지정) [E]<span class="en">Cover until here (set end) [E]</span></button>
+        </div>
+        <button class="big manualbtn" id="btnAddTrack" onclick="addTrack('mosaic')" disabled>＋ 이 구간 가리기 추가 [W]<span class="en">Add cover for this range [W]</span></button>
+        <button class="big arrowbtn manualbtn" id="btnAddArrow" onclick="addTrack('arrow')" disabled>⬇ 이 구간 화살표 추가 [R]<span class="en">Add arrow for this range [R]</span></button>
+        <button class="normal manualbtn" id="btnSaveManual" onclick="saveManual()" disabled>보정 영상 저장 [S]<span class="en">Save corrected video [S]</span></button>
+      </div>
+      <div class="row" style="margin-top:18px;align-items:center">
+        <h2 style="margin:0">추가한 구간 (가리기·화살표)<span class="en">Added ranges (cover / arrow)</span></h2>
+      </div>
+      <ul class="files" id="trackList"></ul>
+      <p style="font-size:15px;color:#345">
+        ※ 영상 위에서 번호판을 마우스로 드래그하세요. <b>[여기부터 가리기]</b>로 지정한 장면부터
+        <b>[여기까지 가리기]</b>로 지정한 장면 사이 구간에 모자이크를 적용합니다.
+        지정한 시간은 버튼 위에 표시됩니다. 구간을 지정하지 않으면 지금 장면부터 영상 끝까지 가립니다.
+        영상을 누른 뒤 <b>스페이스바</b>로 재생/일시정지,
+        <b>← → 화살표</b>로 1초씩 이동(Shift와 함께 누르면 한 프레임씩)할 수 있습니다.
+        단축키: <b>Q</b> 시작 지정, <b>E</b> 끝 지정, <b>W</b> 이 구간 가리기 추가, <b>R</b> 이 구간 화살표 추가,
+        <b>A</b> 한 프레임 앞으로, <b>D</b> 한 프레임 뒤로, <b>S</b> 보정 영상 저장, <b>Esc</b> 드래그한 박스 지우기.
+        <b>화살표:</b> 차량 트렁크 부위를 박스로 드래그한 뒤 [이 구간 화살표 추가]를 누르면,
+        박스를 따라다니는 빨간 아래방향 화살표가 박스 위에 그려집니다 (차량 표시용, 모자이크 구간과 함께 사용 가능).
+        추가한 가리기 구간은 영상 위에 실제 모자이크 모습으로, 화살표 구간은 빨간 화살표로 미리 보입니다.
+        드래그한 박스는 번호판 움직임을 따라갑니다. 너무 빠르게 움직이거나 가려지면 따라가지 못할 수 있으니,
+        구간을 짧게 나눠 여러 번 추가하면 더 정확합니다.
+        <span class="en">Drag a box over the plate on the video. The mosaic is applied between the scene set with
+        <b>[Cover from here]</b> and the scene set with <b>[Cover until here]</b>.
+        Set times appear above the buttons. If no range is set, it covers from the current scene to the end.
+        After clicking the video, use <b>Space</b> to play/pause and
+        <b>← → arrows</b> to move 1 second (with Shift: one frame).
+        Shortcuts: <b>Q</b> set start, <b>E</b> set end, <b>W</b> add cover for this range, <b>R</b> add arrow for this range,
+        <b>A</b> one frame back, <b>D</b> one frame forward, <b>S</b> save corrected video, <b>Esc</b> clear the drawn box.
+        <b>Arrow:</b> drag a box over the vehicle's trunk, then press [Add arrow for this range];
+        a red down-arrow follows the box (to mark a violating vehicle; can be combined with cover ranges).
+        Added cover ranges preview as real mosaic, arrow ranges as a red arrow, on the video.
+        The box follows the plate; if it moves too fast or gets hidden, split the range into shorter parts for accuracy.</span>
+      </p>
+      <div id="manualSaveHint" style="font-size:15px;color:#345;margin-top:8px"></div>
+      <div id="mStatus"></div>
+    </div>
+  </section>
+
+  <div class="warn">
+    ※ 자동 탐지가 모든 번호판을 <b>100% 가린다고 보장하지 않습니다.</b>
+    공유·업로드하기 전에 결과를 꼭 눈으로 확인하고, 놓친 곳은 [2. 수동 보정]에서 가려주세요.
+    <span class="en">Automatic detection does <b>not guarantee 100%</b> of plates are covered.
+    Always check the result before sharing/uploading, and cover any misses in [2. Manual Fix].</span>
+  </div>
+  <footer>
+    <button class="normal" onclick="shutdownApp()">프로그램 종료<span class="en">Quit program</span></button>
+    <div style="margin-top:8px;color:#888;font-size:12px;">풀모자 FullMoza v1.0 · 번호판 자동 모자이크 / License Plate Auto Mosaic<br>© 2026 wonmoxxx-star · AGPL-3.0으로 배포 / Distributed under AGPL-3.0</div>
+    <div style="margin-top:10px;color:#888;font-size:12px;">무료로 사용하여 도움이 되었다면 커피 한 잔 후원해주세요 / If you used it for free and it helped, consider supporting</div>
+    <div style="margin-top:6px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <button class="normal" style="padding:6px 12px;font-size:13px;" onclick="toggleKakaoQr()">카카오페이 후원</button>
+      <button class="normal" style="padding:6px 12px;font-size:13px;" onclick="openSupport('kofi')">Ko-fi 후원 (Support)</button>
+    </div>
+    <div id="kakaoQr" style="display:none;margin-top:10px;">
+      <img src="/kakaopay-qr.png" alt="카카오페이 후원 QR 코드" width="180" height="180"
+           style="background:#fff;padding:8px;border-radius:8px;">
+      <div style="margin-top:6px;color:#888;font-size:12px;">휴대폰 카메라나 카카오톡으로 QR 코드를 스캔해주세요.<br>
+      <span class="en-inline">Scan the QR code with your phone camera or KakaoTalk.</span></div>
+    </div>
+    <div style="margin-top:10px;color:#888;font-size:12px;">문의는 메일로만 받습니다. 먼저 사용법 문서를 확인해주세요. / Support by email only. Please check the guide first.<br>
+    <a href="mailto:wonmoxxxstudio@gmail.com" style="color:#888;">wonmoxxxstudio@gmail.com</a></div>
+  </footer>
+</main>
+
+<script>
+let files = [];           // {path, name}
+let currentJob = null, pollTimer = null, lastOutDir = "", lastResults = [];
+function jobBusy() {
+  if (!currentJob) return false;
+  alert("이미 작업이 진행 중입니다. 끝난 뒤 다시 시도해 주세요. / A job is already running. Please wait for it to finish.");
+  return true;
+}
+function setJobButtons(running) {
+  document.getElementById("btnStart").disabled = running;
+  document.getElementById("btnAddTrack").disabled = running || !manual.video;
+  document.getElementById("btnAddArrow").disabled = running || !manual.video;
+  document.getElementById("btnSaveManual").disabled =
+    running || !(manual.fullTracks && manual.fullTracks.length);
+}
+let defaults = {};
+let manual = { video: null, info: null, start: null, end: null, box: null,
+               boxes: [], boxesFrame: -1, selected: -1, armed: false, fullTracks: [] };
+
+async function api(path, body) {
+  const opt = body ? { method: "POST", headers: {"Content-Type": "application/json"},
+                       body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ("오류 / Error " + r.status));
+  return data;
+}
+function showTab(name) {
+  document.getElementById("tabAuto").classList.toggle("hidden", name !== "auto");
+  document.getElementById("tabManual").classList.toggle("hidden", name !== "manual");
+  document.getElementById("tabBtnAuto").classList.toggle("active", name === "auto");
+  document.getElementById("tabBtnManual").classList.toggle("active", name === "manual");
+}
+function fmtTime(sec) {
+  sec = Math.max(0, sec || 0);
+  const m = Math.floor(sec / 60), s = (sec - m * 60).toFixed(2);
+  return m + ":" + String(s).padStart(5, "0");
+}
+function dirOf(path) {
+  const i = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return i > 0 ? path.slice(0, i) : path;
+}
+function joinPath(dir, name) {
+  const sep = dir.includes("\\") ? "\\" : "/";
+  return dir.replace(/[\\/]+$/, "") + sep + name;
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ---------- 파일 목록 ---------- */
+function renderFiles() {
+  const ul = document.getElementById("fileList");
+  ul.innerHTML = files.map((f, i) =>
+    `<li><span>${esc(f.name)}</span><button onclick="removeFile(${i})">✕ 빼기 Remove</button></li>`).join("");
+  document.getElementById("btnClearFiles").disabled = !files.length;
+  document.getElementById("fileListTitle").classList.toggle("hasfiles", files.length > 0);
+  if (files.length) {
+    document.getElementById("status").textContent =
+      `영상 ${files.length}개가 준비됐습니다. [모자이크 시작]을 누르세요. / ${files.length} video(s) ready. Press [Start mosaic].`;
+    const out = document.getElementById("outDir");
+    if (!out.value) {
+      const p = files[0].path;
+      if (defaults.upload_dir && p.startsWith(defaults.upload_dir)) {
+        out.value = (defaults.desktop || "") + "\\모자이크결과";
+      } else {
+        const dir = p.replace(/[\\/][^\\/]*$/, "");
+        out.value = dir + (dir.includes("\\") ? "\\" : "/") + "_모자이크결과";
+      }
+    }
+  }
+  updateManualSaveHint();
+}
+function removeFile(i) { files.splice(i, 1); renderFiles(); }
+function clearFiles() {
+  files = [];
+  renderFiles();
+  document.getElementById("status").textContent = "영상 목록을 모두 비웠습니다. 영상을 다시 추가해 주세요. / List cleared. Please add videos again.";
+}
+function normPath(p) { return p.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase(); }
+function isDuplicate(path, name, size) {
+  return files.some(f =>
+    normPath(f.path) === normPath(path) ||
+    (size != null && f.size != null && f.size === size &&
+     f.name.toLowerCase() === name.toLowerCase()));
+}
+function addFile(path, name, size) {
+  if (isDuplicate(path, name, size)) {
+    renderFiles();
+    document.getElementById("status").textContent =
+      `이미 목록에 있는 영상이라 제외했어요: ${name} (목록 ${files.length}개) / Already in the list, skipped: ${name} (${files.length} in list)`;
+    return false;
+  }
+  files.push({path, name, size: size != null ? size : null});
+  renderFiles();
+  return true;
+}
+
+/* ---------- 드래그앤드롭 업로드 ---------- */
+async function uploadOne(file) {
+  const fd = new FormData(); fd.append("file", file);
+  const r = await fetch("/api/upload", {method: "POST", body: fd});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || "업로드 실패 / Upload failed");
+  return data;
+}
+/* 지정 드롭 영역 밖에 파일을 놓아도 브라우저가 파일을 열거나 재생하지 않게 막음 */
+for (const type of ["dragenter", "dragover"]) {
+  window.addEventListener(type, e => {
+    e.preventDefault();
+    if (e.dataTransfer) {
+      const inZone = e.target.closest && e.target.closest("#drop, #videoWrap");
+      e.dataTransfer.dropEffect = inZone ? "copy" : "none";
+    }
+  });
+}
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  const inZone = e.target.closest && e.target.closest("#drop, #videoWrap");
+  if (!inZone && e.dataTransfer && e.dataTransfer.files.length) {
+    const manual = !document.getElementById("tabManual").classList.contains("hidden");
+    const el = document.getElementById(manual ? "mStatus" : "status");
+    if (el) el.textContent = manual
+      ? "영상은 검은 영상 영역에 끌어다 놓아 주세요. / Please drop the video on the black video area."
+      : "영상은 점선 상자 안에 끌어다 놓아 주세요. / Please drop videos inside the dashed box.";
+  }
+});
+function makeDrop(el, onFiles) {
+  let dragDepth = 0;
+  el.addEventListener("dragenter", e => {
+    e.preventDefault(); dragDepth++; el.classList.add("over");
+  });
+  el.addEventListener("dragover", e => {
+    e.preventDefault(); el.classList.add("over");
+  });
+  el.addEventListener("dragleave", e => {
+    e.preventDefault();
+    if (--dragDepth <= 0) { dragDepth = 0; el.classList.remove("over"); }
+  });
+  el.addEventListener("drop", async e => {
+    e.preventDefault(); dragDepth = 0; el.classList.remove("over");
+    await onFiles([...e.dataTransfer.files]);
+  });
+}
+makeDrop(document.getElementById("drop"), async dropped => {
+  for (const file of dropped) {
+    if (files.some(f => f.size === file.size &&
+                        f.name.toLowerCase() === file.name.toLowerCase())) {
+      document.getElementById("status").textContent =
+        `이미 목록에 있는 영상이라 제외했어요: ${file.name} (목록 ${files.length}개) / Already in the list, skipped: ${file.name} (${files.length} in list)`;
+      continue;
+    }
+    document.getElementById("status").textContent = `영상 가져오는 중 / Loading video: ${file.name}`;
+    try {
+      const data = await uploadOne(file);
+      addFile(data.path, data.name, data.size != null ? data.size : file.size);
+    } catch (err) { alert("영상을 가져오지 못했습니다. / Could not load the video.\n" + err.message); }
+  }
+});
+makeDrop(document.getElementById("videoWrap"), async dropped => {
+  if (!dropped.length) return;
+  if (currentJob) { alert("진행 중인 작업이 끝난 뒤 다른 영상을 열어 주세요. / Please wait for the current job to finish before opening another video."); return; }
+  document.getElementById("mStatus").textContent = `영상 가져오는 중 / Loading video: ${dropped[0].name}`;
+  try {
+    const data = await uploadOne(dropped[0]);
+    await openManual(data.path);
+  } catch (err) { alert("영상을 가져오지 못했습니다. / Could not load the video.\n" + err.message); }
+});
+
+/* ---------- 윈도우 탐색기 선택 창 ---------- */
+let picking = false;
+async function pickNative(target) {
+  if (picking) return;
+  let kind, title, initial = browserPath || defaults.home || "";
+  if (target === "auto") {
+    kind = "videos"; title = "모자이크할 영상 고르기 (여러 개 선택 가능) / Choose videos to mosaic (multiple OK)";
+    if (files.length) initial = dirOf(files[0].path);
+  } else if (target === "outdir") {
+    kind = "folder"; title = "결과를 저장할 폴더 고르기 / Choose output folder";
+    initial = document.getElementById("outDir").value.trim() || initial;
+  } else {
+    kind = "video"; title = "수동 보정할 결과 영상 열기 / Open result video for manual fix";
+    initial = lastOutDir || (manual.video ? dirOf(manual.video) : initial);
+  }
+  picking = true;
+  try {
+    const d = await api("/api/pick", {kind, title, initial_dir: initial});
+    if (d.cancelled) return;
+    if (d.fallback) { await toggleBrowser(target); return; }
+    const paths = d.paths || [];
+    if (!paths.length) return;
+    browserPath = dirOf(paths[0]);
+    if (target === "auto") {
+      let skipped = 0;
+      for (const path of paths)
+        if (!addFile(path, path.split(/[\\/]/).pop())) skipped++;
+      if (skipped)
+        document.getElementById("status").textContent =
+          `이미 목록에 있는 영상 ${skipped}개는 제외했어요. (목록 ${files.length}개) / Skipped ${skipped} video(s) already in the list. (${files.length} in list)`;
+    } else if (target === "outdir") {
+      document.getElementById("outDir").value = paths[0];
+      rememberOutDir();
+      updateManualSaveHint();
+    } else {
+      await openManual(paths[0]);
+    }
+  } catch (err) {
+    await toggleBrowser(target);
+  } finally { picking = false; }
+}
+
+/* ---------- 폴더 브라우저 (탐색기 창을 못 띄울 때의 대체) ---------- */
+let browserTarget = "auto", browserPath = "";
+const BROWSER_ELS = { auto: "browserAuto", manual: "browserManual", outdir: "browserOutDir" };
+async function toggleBrowser(target) {
+  browserTarget = target;
+  const el = document.getElementById(BROWSER_ELS[target]);
+  if (el.style.display === "block") { el.style.display = "none"; return; }
+  for (const id of Object.values(BROWSER_ELS))
+    if (id !== BROWSER_ELS[target]) document.getElementById(id).style.display = "none";
+  el.style.display = "block";
+  let startPath = browserPath || defaults.home || "";
+  if (target === "manual" && lastOutDir) startPath = lastOutDir;
+  if (target === "outdir") {
+    const cur = document.getElementById("outDir").value.trim();
+    if (cur) startPath = cur;
+  }
+  await loadBrowser(startPath);
+}
+async function loadBrowser(path) {
+  const el = document.getElementById(BROWSER_ELS[browserTarget]);
+  try {
+    const d = await api("/api/browse?path=" + encodeURIComponent(path));
+    browserPath = d.path;
+    let html = `<div class="path">📂 ${esc(d.path)}</div><div class="items">`;
+    if (browserTarget === "outdir")
+      html += `<div class="item pickhere" data-kind="pickdir" data-path="${esc(d.path)}">✔ 이 폴더로 선택 <span class="en-inline">Use this folder</span></div>`;
+    if (d.parent) html += `<div class="item" data-kind="dir" data-path="${esc(d.parent)}">⬆ 상위 폴더 <span class="en-inline">Parent folder</span></div>`;
+    for (const drive of d.drives || [])
+      html += `<div class="item" data-kind="dir" data-path="${esc(drive)}">💽 ${esc(drive)}</div>`;
+    for (const dir of d.dirs)
+      html += `<div class="item" data-kind="dir" data-path="${esc(dir.path)}">📁 ${esc(dir.name)}</div>`;
+    if (browserTarget !== "outdir") {
+      for (const v of d.videos) {
+        const mb = (v.size / 1048576).toFixed(1);
+        html += `<div class="item" data-kind="video" data-path="${esc(v.path)}" data-name="${esc(v.name)}">🎬 ${esc(v.name)} (${mb}MB)</div>`;
+      }
+    }
+    if (!d.dirs.length && (browserTarget === "outdir" || !d.videos.length))
+      html += `<div class="item">${browserTarget === "outdir" ? "하위 폴더가 없습니다. / No subfolders." : "이 폴더에는 영상 파일이 없습니다. / No video files in this folder."}</div>`;
+    el.innerHTML = html + "</div>";
+  } catch (err) { alert(err.message); }
+}
+for (const id of Object.values(BROWSER_ELS)) {
+  document.getElementById(id).addEventListener("click", async e => {
+    const item = e.target.closest(".item");
+    if (!item || !item.dataset.kind) return;
+    if (item.dataset.kind === "dir") await loadBrowser(item.dataset.path);
+    else if (item.dataset.kind === "video") await pickVideo(item.dataset.path, item.dataset.name);
+    else if (item.dataset.kind === "pickdir") {
+      document.getElementById("outDir").value = item.dataset.path;
+      document.getElementById(BROWSER_ELS.outdir).style.display = "none";
+      rememberOutDir();
+      updateManualSaveHint();
+    }
+  });
+}
+async function pickVideo(path, name) {
+  if (browserTarget === "auto") { addFile(path, name); }
+  else {
+    document.getElementById("browserManual").style.display = "none";
+    await openManual(path);
+  }
+}
+
+/* ---------- 자동 처리 ---------- */
+/* ---------- 완료 알림음 ---------- */
+let audioCtx = null;
+function initAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { /* 소리를 못 내도 작업은 계속 */ }
+}
+function beepDone() {
+  initAudio();
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  [880, 1174, 1568].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t0 + i * 0.18);
+    gain.gain.exponentialRampToValueAtTime(0.25, t0 + i * 0.18 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.16);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0 + i * 0.18); osc.stop(t0 + i * 0.18 + 0.18);
+  });
+}
+async function startAuto() {
+  if (jobBusy()) return;
+  cancelAutoExit();
+  initAudio();
+  if (!files.length) { alert("먼저 영상을 추가해 주세요.\n영상 파일을 끌어다 놓거나 [폴더에서 영상 고르기]를 누르세요.\nPlease add videos first: drag and drop files or press [Choose videos from folder]."); return; }
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  try {
+    const d = await api("/api/auto/start", {
+      files: files.map(f => f.path),
+      outdir: document.getElementById("outDir").value.trim(),
+      mode,
+      keep_res: document.getElementById("keepRes").checked,
+      record_log: document.getElementById("recordLog").checked,
+    });
+    lastOutDir = d.outdir;
+    currentJob = d.job;
+    setJobButtons(true);
+    document.getElementById("btnCancel").disabled = false;
+    pollJob("auto");
+  } catch (err) { alert(err.message); }
+}
+async function cancelJob() {
+  if (currentJob) await api("/api/job/cancel", {id: currentJob}).catch(() => {});
+}
+function pollJob(kind) {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    try {
+      const j = await api("/api/job?id=" + currentJob);
+      if (kind === "auto") {
+        document.getElementById("bar").style.width = (j.progress * 100) + "%";
+        document.getElementById("status").textContent = j.message;
+        const log = document.getElementById("log");
+        log.textContent = j.lines.join("\n");
+        log.scrollTop = log.scrollHeight;
+      } else {
+        document.getElementById("mBar").style.width = (j.progress * 100) + "%";
+        document.getElementById("mStatus").textContent = j.message;
+      }
+      if (j.status !== "running") {
+        clearInterval(pollTimer);
+        if (j.status === "done") beepDone();
+        if (j.status === "done" && kind === "auto" && autoExitChecked()) {
+          scheduleAutoExit("status");
+        }
+        if (kind === "auto") {
+          lastResults = j.results || [];
+          document.getElementById("btnCancel").disabled = true;
+          if (!lastResults.length && j.skipped && j.skipped.length) lastResults = j.skipped;
+        } else {
+          if (j.kind === "track" && j.status === "done") {
+            manual.box = null; manual.start = null; manual.end = null;
+            updateRangeLabels();
+          }
+          await refreshTracks();
+          await refreshBoxes(true);
+          if (j.kind === "render" && j.status === "done" && j.results.length) {
+            if (autoExitChecked()) {
+              scheduleAutoExit("mStatus");
+            } else if (confirm("보정 영상을 저장했습니다. / Corrected video saved.\n" + j.results[0] + "\n\n저장된 폴더를 열까요? / Open the folder?")) {
+              openFolder(j.results[0].replace(/[\\/][^\\/]*$/, ""));
+            }
+          }
+        }
+        currentJob = null;
+        setJobButtons(false);
+      }
+    } catch (err) { /* 일시적 오류는 다음 폴링에서 회복 */ }
+  }, 500);
+}
+async function openOutFolder() {
+  const path = document.getElementById("outDir").value.trim() || lastOutDir;
+  if (!path) {
+    alert("아직 결과 폴더가 정해지지 않았습니다.\n영상을 추가해 처리하거나, 결과 저장 폴더를 먼저 지정해 주세요.\nNo output folder yet. Process a video first, or choose an output folder.");
+    return;
+  }
+  openFolder(path);
+}
+async function openFolder(path) {
+  if (!path) return;
+  try { await api("/api/open-folder", {path}); }
+  catch (err) { alert("폴더를 열지 못했습니다. / Could not open the folder.\n" + path); }
+}
+async function goManual() {
+  showTab("manual");
+  if (lastResults.length) await openManual(lastResults[0]);
+}
+
+/* ---------- 수동 보정 ---------- */
+const player = document.getElementById("player");
+const overlay = document.getElementById("overlay");
+async function openManual(path) {
+  if (currentJob) { alert("진행 중인 작업이 끝난 뒤 다른 영상을 열어 주세요. / Please wait for the current job to finish before opening another video."); return; }
+  try {
+    const d = await api("/api/manual/open", {path});
+    manual = { video: path, info: d.info, start: null, end: null, box: null,
+               boxes: [], boxesFrame: -1, selected: -1, armed: false, fullTracks: [] };
+    document.getElementById("mVideoName").textContent =
+      path.split(/[\\/]/).pop() + ` (길이 / Length ${fmtTime(d.info.duration)})`;
+    player.src = "/api/video?path=" + encodeURIComponent(path);
+    player.load();
+    document.getElementById("videoWrap").classList.add("has-video");
+    document.getElementById("btnPlay").disabled = false;
+    document.getElementById("seek").disabled = false;
+    for (const id of ["btnSetStart", "btnSetEnd", "btnAddTrack", "btnAddArrow"])
+      document.getElementById(id).disabled = false;
+    updateRangeLabels();
+    document.getElementById("mStatus").textContent =
+      "놓친 번호판이 보이는 장면을 찾은 뒤, 번호판을 마우스로 드래그하세요. / Find the scene with the missed plate, then drag a box over it.";
+    drawBox();
+    updateManualSaveHint();
+    await refreshTracks();
+    await refreshBoxes(true);
+  } catch (err) { alert("영상을 열지 못했습니다. / Could not open the video.\n" + err.message); }
+}
+function updateRangeLabels() {
+  const fps = manual.info ? manual.info.fps : 30;
+  document.getElementById("startTimeLabel").textContent =
+    manual.start != null ? "▼ " + fmtTime(manual.start / fps) : "";
+  document.getElementById("endTimeLabel").textContent =
+    manual.end != null ? "▼ " + fmtTime(manual.end / fps) : "";
+}
+function setRange(which) {
+  if (!manual.info) return;
+  const lastFrame = Math.max(0, (manual.info.frames || 1) - 1);
+  const frame = Math.min(lastFrame,
+    Math.max(0, Math.round(player.currentTime * manual.info.fps)));
+  if (which === "start") manual.start = frame; else manual.end = frame;
+  updateRangeLabels();
+}
+/* 박스 그리기 */
+let dragging = null, dragMoved = false;
+function canvasPoint(ev) {
+  const r = overlay.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height };
+}
+overlay.addEventListener("pointerdown", ev => {
+  if (!manual.video) return;
+  manual.armed = true;                       // 이후 스페이스바로 재생/일시정지
+  document.getElementById("videoWrap").focus();
+  dragging = canvasPoint(ev);
+  dragMoved = false;
+  overlay.setPointerCapture(ev.pointerId);
+});
+overlay.addEventListener("pointermove", ev => {
+  if (!dragging) return;
+  const p = canvasPoint(ev);
+  if (!dragMoved && Math.abs(p.x - dragging.x) < 0.004 &&
+      Math.abs(p.y - dragging.y) < 0.004) return;   // 아직 클릭 수준
+  if (!dragMoved) { dragMoved = true; player.pause(); manual.box = null; }
+  manual.box = { x1: Math.min(dragging.x, p.x), y1: Math.min(dragging.y, p.y),
+                 x2: Math.max(dragging.x, p.x), y2: Math.max(dragging.y, p.y) };
+  drawBox();
+});
+overlay.addEventListener("pointerup", () => {
+  if (dragMoved && manual.box && (manual.box.x2 - manual.box.x1) > 0.005) {
+    document.getElementById("mStatus").textContent =
+      "박스를 그렸습니다. 구간을 확인하고 [이 구간 가리기 추가] 또는 [이 구간 화살표 추가]를 누르세요. / Box drawn. Check the range and press [Add cover for this range] or [Add arrow for this range].";
+  }
+  dragging = null; dragMoved = false;
+});
+overlay.addEventListener("pointercancel", () => {
+  dragging = null; dragMoved = false;
+});
+function videoDims() {
+  const vw = (player.videoWidth > 0 ? player.videoWidth : (manual.info && manual.info.width)) || 0;
+  const vh = (player.videoHeight > 0 ? player.videoHeight : (manual.info && manual.info.height)) || 0;
+  return { vw, vh };
+}
+const pixCanvas = document.createElement("canvas");
+function pixelateRegion(ctx, x1, y1, x2, y2) {
+  // 저장 시 렌더링과 같은 방식(여백 12%/18%, 약 14px 셀)으로 미리보기
+  if (!manual.info || player.readyState < 2) return;
+  const { vw, vh } = videoDims();
+  if (!vw || !vh) return;
+  const bw = x2 - x1, bh = y2 - y1;
+  const ex1 = Math.max(0, x1 - bw * 0.12), ey1 = Math.max(0, y1 - bh * 0.18);
+  const ex2 = Math.min(vw, x2 + bw * 0.12), ey2 = Math.min(vh, y2 + bh * 0.18);
+  if (ex2 <= ex1 || ey2 <= ey1) return;
+  const sx = overlay.width / vw, sy = overlay.height / vh;
+  const smallW = Math.max(1, Math.floor((ex2 - ex1) / 14));
+  const smallH = Math.max(1, Math.floor((ey2 - ey1) / 14));
+  pixCanvas.width = smallW; pixCanvas.height = smallH;
+  const pctx = pixCanvas.getContext("2d");
+  pctx.imageSmoothingEnabled = true;
+  try {
+    pctx.drawImage(player, ex1, ey1, ex2 - ex1, ey2 - ey1, 0, 0, smallW, smallH);
+  } catch (e) { return; }
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(pixCanvas, ex1 * sx, ey1 * sy, (ex2 - ex1) * sx, (ey2 - ey1) * sy);
+  ctx.imageSmoothingEnabled = true;
+}
+function drawArrowPreview(ctx, x1, y1, x2, y2, vw, vh, sx, sy) {
+  // 저장 시 렌더링(manual_backend.draw_arrow)과 같은 모양으로 미리보기
+  const bw = Math.max(1, x2 - x1);
+  const arrowW = Math.min(Math.max(bw * 0.55, 28), Math.max(28, vw * 0.35));
+  const arrowH = arrowW * 1.1;
+  const gap = Math.max(6, bw * 0.08);
+  let cx = Math.min(Math.max((x1 + x2) / 2, arrowW / 2 + 2),
+                    Math.max(arrowW / 2 + 2, vw - arrowW / 2 - 2));
+  let tipY = y1 - gap, topY = tipY - arrowH;
+  if (topY < 2) { topY = 2; tipY = topY + arrowH; }
+  if (tipY > vh - 2) { tipY = vh - 2; topY = Math.max(2, tipY - arrowH); }
+  const shaftHalf = arrowW * 0.19;
+  const headY = tipY - arrowH * 0.45;
+  const pts = [
+    [cx - shaftHalf, topY], [cx + shaftHalf, topY], [cx + shaftHalf, headY],
+    [cx + arrowW / 2, headY], [cx, tipY], [cx - arrowW / 2, headY],
+    [cx - shaftHalf, headY],
+  ];
+  ctx.beginPath();
+  pts.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(px * sx, py * sy); else ctx.lineTo(px * sx, py * sy);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "#ff0000";
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = Math.max(1.5, arrowW * sx * 0.05);
+  ctx.stroke();
+}
+function drawBox() {
+  const wrap = document.getElementById("videoWrap");
+  if (overlay.width !== wrap.clientWidth || overlay.height !== wrap.clientHeight) {
+    overlay.width = wrap.clientWidth; overlay.height = wrap.clientHeight;
+  }
+  const ctx = overlay.getContext("2d");
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!manual.info) return;
+  const { vw, vh } = videoDims();
+  if (!vw || !vh) return;
+  const sx = overlay.width / vw;
+  const sy = overlay.height / vh;
+  // 추가된 구간: 가리기는 실제 모자이크, 화살표는 빨간 화살표로 미리보기
+  for (const b of manual.boxes) {
+    const [x1, y1, x2, y2] = b.box;
+    const sel = b.index === manual.selected;
+    if (b.kind === "arrow") {
+      drawArrowPreview(ctx, x1, y1, x2, y2, vw, vh, sx, sy);
+      ctx.strokeStyle = sel ? "#ff8c00" : "rgba(217,43,43,.65)";
+      ctx.lineWidth = sel ? 4 : 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy);
+      ctx.setLineDash([]);
+      ctx.fillStyle = sel ? "#ff8c00" : "#d92b2b";
+    } else {
+      pixelateRegion(ctx, x1, y1, x2, y2);
+      ctx.strokeStyle = sel ? "#ff8c00" : "#37d67a";
+      ctx.lineWidth = sel ? 4 : 2;
+      ctx.strokeRect(x1 * sx, y1 * sy, (x2 - x1) * sx, (y2 - y1) * sy);
+      ctx.fillStyle = sel ? "#ff8c00" : "#1e8c4f";
+    }
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText("#" + (b.index + 1), x1 * sx + 3, Math.max(14, y1 * sy - 4));
+  }
+  // 지금 드래그 중인/그린 박스도 모자이크로 미리보기
+  if (manual.box) {
+    pixelateRegion(ctx, manual.box.x1 * vw, manual.box.y1 * vh,
+                   manual.box.x2 * vw, manual.box.y2 * vh);
+    ctx.strokeStyle = "#ffd400"; ctx.lineWidth = 3;
+    ctx.strokeRect(manual.box.x1 * overlay.width, manual.box.y1 * overlay.height,
+                   (manual.box.x2 - manual.box.x1) * overlay.width,
+                   (manual.box.y2 - manual.box.y1) * overlay.height);
+  }
+}
+function refreshBoxes(force) {
+  if (!manual.video || !manual.info) return;
+  const frame = Math.min(manual.info.frames - 1,
+                         Math.max(0, Math.round(player.currentTime * manual.info.fps)));
+  if (!force && frame === manual.boxesFrame) { drawBox(); return; }
+  const key = String(frame);
+  const boxes = [];
+  for (let i = 0; i < manual.fullTracks.length; i++) {
+    const t = manual.fullTracks[i];
+    const box = t.boxes && t.boxes[key];
+    if (box && box.length === 4) boxes.push({ index: i, box, kind: t.kind === "arrow" ? "arrow" : "mosaic" });
+  }
+  manual.boxes = boxes;
+  manual.boxesFrame = frame;
+  drawBox();
+}
+let previewRaf = null;
+function previewLoop() {
+  refreshBoxes(false);
+  if (!player.paused && !player.ended)
+    previewRaf = requestAnimationFrame(previewLoop);
+  else previewRaf = null;
+}
+window.addEventListener("resize", drawBox);
+const seekBar = document.getElementById("seek");
+const btnPlay = document.getElementById("btnPlay");
+let seeking = false;
+function togglePlay() {
+  if (!manual.video) return;
+  if (player.paused) player.play().catch(err =>
+    alert("재생하지 못했습니다. 영상 형식을 확인해 주세요. / Could not play. Please check the video format.\n" + err.message));
+  else player.pause();
+}
+function syncPlayerCtl() {
+  const dur = player.duration || 0;
+  if (!seeking && dur > 0) seekBar.value = Math.round(player.currentTime / dur * 10000);
+  document.getElementById("timeLabel").textContent =
+    fmtTime(player.currentTime || 0) + " / " + fmtTime(dur);
+  btnPlay.innerHTML = player.paused ? "▶ 재생 <span class=\"en-inline\">Play</span>" : "⏸ 일시정지 <span class=\"en-inline\">Pause</span>";
+}
+player.addEventListener("loadedmetadata", () => {
+  drawBox(); syncPlayerCtl();
+  if (player.currentTime === 0 && player.duration > 0.05) { try { player.currentTime = 0.01; } catch (e) {} }
+});
+player.addEventListener("timeupdate", () => { syncPlayerCtl(); refreshBoxes(false); });
+player.addEventListener("seeked", () => { syncPlayerCtl(); refreshBoxes(true); });
+player.addEventListener("play", () => {
+  syncPlayerCtl();
+  if (!previewRaf) previewRaf = requestAnimationFrame(previewLoop);
+});
+player.addEventListener("pause", () => { syncPlayerCtl(); refreshBoxes(true); });
+player.addEventListener("ended", syncPlayerCtl);
+player.addEventListener("error", () => {
+  if (manual.video)
+    document.getElementById("mStatus").textContent =
+      "영상을 재생하지 못했습니다. MP4(H.264) 결과 영상인지 확인해 주세요. / Could not play the video. Please check it is an MP4 (H.264) result video.";
+});
+seekBar.addEventListener("pointerdown", () => { seeking = true; });
+seekBar.addEventListener("input", () => {
+  const dur = player.duration || 0;
+  if (dur > 0) {
+    player.currentTime = seekBar.value / 10000 * dur;
+    document.getElementById("timeLabel").textContent =
+      fmtTime(player.currentTime) + " / " + fmtTime(dur);
+  }
+});
+seekBar.addEventListener("pointerup", () => { seeking = false; });
+seekBar.addEventListener("change", () => { seeking = false; });
+
+document.addEventListener("keydown", ev => {
+  if (document.getElementById("tabManual").classList.contains("hidden")) return;
+  if (!manual.video) return;
+  const t = ev.target;
+  const tag = (t && t.tagName) || "";
+  if (tag === "INPUT" && t.type === "text" || tag === "TEXTAREA" ||
+      tag === "SELECT" || (t && t.isContentEditable)) return;  // 글자 입력 우선
+  if (ev.code === "Space") {
+    if (tag === "BUTTON" && t.id !== "btnPlay") return;  // 버튼 기본 동작 유지
+    if (!manual.armed && tag !== "BUTTON") return;        // 영상 누른 뒤에만
+    ev.preventDefault();                                  // 페이지 스크롤 방지
+    togglePlay();
+  } else if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+    if (tag === "INPUT" && t.type !== "range") return;
+    ev.preventDefault();
+    const step = ev.shiftKey && manual.info ? 1 / manual.info.fps : 1;
+    const dur = player.duration || 0;
+    player.currentTime = Math.min(dur, Math.max(0,
+      player.currentTime + (ev.key === "ArrowRight" ? step : -step)));
+    document.getElementById("timeLabel").textContent =
+      fmtTime(player.currentTime) + " / " + fmtTime(dur);
+    if (!seeking && dur > 0)
+      seekBar.value = Math.round(player.currentTime / dur * 10000);
+    refreshBoxes(true);
+  } else if (ev.key === "Escape") {
+    if (manual.box) { manual.box = null; drawBox(); }
+  } else if (!ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+             ["q", "e", "w", "r", "a", "d", "s"].includes(ev.key.toLowerCase())) {
+    const k = ev.key.toLowerCase();
+    ev.preventDefault();
+    if (k === "q") { if (!document.getElementById("btnSetStart").disabled) setRange("start"); }
+    else if (k === "e") { if (!document.getElementById("btnSetEnd").disabled) setRange("end"); }
+    else if (k === "w") { if (!document.getElementById("btnAddTrack").disabled) addTrack("mosaic"); }
+    else if (k === "r") { if (!document.getElementById("btnAddArrow").disabled) addTrack("arrow"); }
+    else if (k === "s") { if (!document.getElementById("btnSaveManual").disabled) saveManual(); }
+    else if (manual.info) {           // a: 한 프레임 앞, d: 한 프레임 뒤
+      const step = 1 / manual.info.fps;
+      const dur = player.duration || 0;
+      player.currentTime = Math.min(dur, Math.max(0,
+        player.currentTime + (k === "d" ? step : -step)));
+      document.getElementById("timeLabel").textContent =
+        fmtTime(player.currentTime) + " / " + fmtTime(dur);
+      if (!seeking && dur > 0)
+        seekBar.value = Math.round(player.currentTime / dur * 10000);
+      refreshBoxes(true);
+    }
+  }
+});
+
+async function addTrack(kind) {
+  if (jobBusy()) return;
+  cancelAutoExit();
+  kind = kind === "arrow" ? "arrow" : "mosaic";
+  if (!manual.video) return;
+  if (!manual.box || (manual.box.x2 - manual.box.x1) < 0.005
+      || (manual.box.y2 - manual.box.y1) < 0.005) {
+    alert(kind === "arrow"
+      ? "먼저 영상 화면에서 차량 트렁크 부위를 마우스로 드래그해 박스를 그려주세요. / First drag a box over the vehicle's trunk on the video."
+      : "먼저 영상 화면에서 번호판을 마우스로 드래그해 박스를 그려주세요. / First drag a box over the plate on the video.");
+    return;
+  }
+  const info = manual.info;
+  const lastFrame = Math.max(0, (info.frames || 1) - 1);
+  const clampFrame = f => Math.min(lastFrame, Math.max(0, Math.round(f)));
+  const start = clampFrame(manual.start != null ? manual.start
+                                     : player.currentTime * info.fps);
+  const end = clampFrame(manual.end != null ? manual.end : lastFrame);
+  if (end < start) { alert("끝 구간이 시작 구간보다 앞에 있습니다. 구간을 다시 지정해 주세요. / The end is before the start. Please set the range again."); return; }
+  const box = [manual.box.x1 * info.width, manual.box.y1 * info.height,
+               manual.box.x2 * info.width, manual.box.y2 * info.height];
+  try {
+    const d = await api("/api/manual/track", {start, end, box, kind});
+    currentJob = d.job;
+    setJobButtons(true);
+    pollJob("manual");
+  } catch (err) { alert(err.message); }
+}
+async function refreshTracks() {
+  try {
+    const d = await api("/api/manual/tracks?full=1");
+    manual.fullTracks = d.tracks || [];
+    const ul = document.getElementById("trackList");
+    ul.innerHTML = manual.fullTracks.map((t, i) => {
+      const arrow = t.kind === "arrow";
+      return `<li class="trackitem${arrow ? " arrow" : ""}${i === manual.selected ? " selected" : ""}"
+           onclick="jumpTrack(${i}, 'start')" title="누르면 이 구간 시작 프레임으로 이동합니다 / Click to jump to the start frame of this range">
+       <span>${arrow ? "⬇ 화살표" : "▦ 가리기"} ${i + 1}번 구간 / ${arrow ? "Arrow" : "Cover"} range #${i + 1}: ${fmtTime(t.start_sec)} ~ ${fmtTime(t.end_sec)}</span>
+       <span class="track-actions">
+         <button onclick="event.stopPropagation(); jumpTrack(${i}, 'start')"
+                 title="시작 구간 프레임으로 이동 / Jump to start frame">⏮ 시작 Start</button>
+         <button onclick="event.stopPropagation(); jumpTrack(${i}, 'afterEnd')"
+                 title="끝 바로 다음 프레임으로 이동 / Jump to the frame right after the end">⏭ 끝 다음 After end</button>
+         <button class="delete" ${currentJob ? "disabled" : ""} onclick="event.stopPropagation(); deleteTrack(${i})">✕ 삭제 Delete</button>
+       </span></li>`;
+    }).join("");
+    document.getElementById("btnSaveManual").disabled =
+      !!currentJob || !manual.fullTracks.length;
+  } catch (err) { /* 무시 */ }
+}
+async function jumpTrack(i, where) {
+  const t = manual.fullTracks[i];
+  if (!t || !manual.info) return;
+  const fps = manual.info.fps || 30;
+  const lastFrame = Math.max(0, (manual.info.frames || 1) - 1);
+  const targetFrame = where === "afterEnd"
+    ? Math.min(lastFrame, Math.max(0, (t.end != null ? t.end : Math.round(t.end_sec * fps)) + 1))
+    : Math.min(lastFrame, Math.max(0, t.start != null ? t.start : Math.round(t.start_sec * fps)));
+  manual.selected = i;
+  manual.armed = true;
+  player.pause();
+  player.currentTime = targetFrame / fps;
+  syncPlayerCtl();
+  await refreshTracks();
+  await refreshBoxes(true);
+  syncPlayerCtl();
+}
+async function deleteTrack(i) {
+  if (jobBusy()) return;
+  await api("/api/manual/delete", {index: i}).catch(err => alert(err.message));
+  if (manual.selected === i) manual.selected = -1;
+  else if (manual.selected > i) manual.selected -= 1;
+  await refreshTracks();
+  await refreshBoxes(true);
+}
+function manualDefaultOut() {
+  if (!manual.video) return "";
+  const src = manual.video;
+  const name = src.split(/[\\/]/).pop().replace(/(\.[^.]+)$/, "") + "_mosaic.mp4";
+  let dir = document.getElementById("outDir").value.trim() || lastOutDir;
+  if (!dir) {
+    if (defaults.upload_dir && src.startsWith(defaults.upload_dir)) {
+      dir = joinPath(defaults.desktop || "", "모자이크결과");
+    } else {
+      const parent = dirOf(src);
+      // 자동 결과 폴더 안의 영상이면 그 폴더에, 아니면 자동과 같은 규칙으로
+      dir = /_모자이크결과$/.test(parent) ? parent : joinPath(parent, "_모자이크결과");
+    }
+  }
+  return joinPath(dir, name);
+}
+function updateManualSaveHint() {
+  const el = document.getElementById("manualSaveHint");
+  if (!el) return;
+  el.textContent = manual.video
+    ? "보정 영상 기본 저장 위치 / Default save location: " + manualDefaultOut() : "";
+}
+document.getElementById("outDir").addEventListener("input", updateManualSaveHint);
+async function saveManual() {
+  if (jobBusy()) return;
+  cancelAutoExit();
+  if (!manual.video) return;
+  const suggested = manualDefaultOut();
+  let out = null;
+  try {
+    const d = await api("/api/pick", {kind: "save", title: "보정 영상 저장 / Save corrected video",
+      initial_dir: dirOf(suggested),
+      default_name: suggested.split(/[\\/]/).pop()});
+    if (d.cancelled) return;
+    if (d.paths && d.paths.length) out = d.paths[0];
+  } catch (err) { /* 아래 입력창으로 대체 */ }
+  if (!out) {
+    out = prompt("저장할 파일 경로를 확인하세요.\n(기본 위치는 자동 모자이크 결과 폴더와 같습니다)\nCheck the save path. (Default is the auto mosaic output folder.)", suggested);
+    if (!out) return;
+  }
+  try {
+    const d = await api("/api/manual/render", {out});
+    currentJob = d.job;
+    setJobButtons(true);
+    pollJob("manual");
+  } catch (err) { alert(err.message); }
+}
+function toggleKakaoQr() {
+  const el = document.getElementById("kakaoQr");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+async function openSupport(kind) {
+  try { await api("/api/open-support", { kind }); }
+  catch (e) { alert("후원 페이지를 열지 못했습니다. / Could not open the support page."); }
+}
+async function shutdownApp(force) {
+  if (!force && !confirm("프로그램을 종료할까요? / Quit the program?")) return;
+  await api("/api/shutdown", {}).catch(() => {});
+  document.body.innerHTML = "<main><div class='card'><h2>프로그램을 종료했습니다.<span class='en'>The program has quit.</span></h2>" +
+    "<p>이 창을 닫으셔도 됩니다. <span class='en-inline'>You may close this window.</span></p></div></main>";
+  setTimeout(() => { try { window.close(); } catch (e) {} }, 400);
+}
+/* ---------- 자동 종료 옵션 / heartbeat ---------- */
+function autoExitChecked() {
+  const el = document.getElementById("autoExit");
+  return !!(el && el.checked);
+}
+let autoExitTimer = null;
+function cancelAutoExit() {
+  if (autoExitTimer) {
+    clearTimeout(autoExitTimer);
+    autoExitTimer = null;
+  }
+}
+function scheduleAutoExit(statusId) {
+  cancelAutoExit();
+  const el = document.getElementById(statusId);
+  const base = el ? el.textContent : "";
+  let left = 5;
+  const tick = () => {
+    if (currentJob) { autoExitTimer = null; return; }
+    if (el) el.textContent = base + "  (" + left + "초 뒤 프로그램이 자동 종료됩니다. 계속 쓰려면 자동 종료 체크를 해제하세요 / Quitting in " + left + "s. Uncheck auto-quit to keep using.)";
+    if (left <= 0) { shutdownApp(true); return; }
+    left -= 1;
+    autoExitTimer = setTimeout(tick, 1000);
+  };
+  tick();
+}
+document.getElementById("autoExit").addEventListener("change", (e) => {
+  if (!e.target.checked && autoExitTimer) {
+    clearTimeout(autoExitTimer);
+    autoExitTimer = null;
+  }
+  api("/api/settings", {auto_exit: e.target.checked}).catch(() => {});
+});
+function rememberOutDir() {
+  const v = document.getElementById("outDir").value.trim();
+  api("/api/settings", {output_dir: v}).catch(() => {});
+}
+document.getElementById("outDir").addEventListener("change", rememberOutDir);
+api("/api/settings").then(s => {
+  document.getElementById("autoExit").checked = !!s.auto_exit;
+  if (s.output_dir && !document.getElementById("outDir").value) {
+    document.getElementById("outDir").value = s.output_dir;
+    lastOutDir = s.output_dir;
+    updateManualSaveHint();
+  }
+}).catch(() => {});
+function heartbeat() { api("/api/heartbeat", {}).catch(() => {}); }
+heartbeat();
+setInterval(heartbeat, 2000);
+window.addEventListener("pagehide", () => {
+  // X로 창을 닫으면 서버에 알려 python이 오래 남지 않게 한다.
+  // 새로고침이면 새 화면 heartbeat가 곧 와서 종료가 취소된다.
+  try {
+    navigator.sendBeacon("/api/pagehide",
+      new Blob(["{}"], {type: "application/json"}));
+  } catch (e) {}
+});
+api("/api/defaults").then(d => { defaults = d; }).catch(() => {});
+</script>
+</body>
+</html>

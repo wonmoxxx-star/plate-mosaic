@@ -1,0 +1,19 @@
+모델 파일 안내
+==============
+
+용량 문제로 모델 파일(.onnx)은 이 저장소에 직접 올리지 않습니다.
+아래 출처에서 내려받아 models 폴더에 같은 파일명으로 넣으세요.
+
+1. sumems.onnx (약 9.4MB)
+   - 출처: https://huggingface.co/sumems/rusdi-yolo26n-vehicle-plate-id
+   - 라이선스: AGPL-3.0
+   - 판매 버전 v1.0에 포함된 파일의 SHA-256:
+     97e145b062360603893ff7bfcfa274fc64456dd009217fb21364a5fc89e80bfd
+
+2. tinylens-base.onnx (약 42.6MB)
+   - 출처: https://huggingface.co/tinylens/license-plate-detector-base
+   - 라이선스: Apache License 2.0
+   - 판매 버전 v1.0에 포함된 파일의 SHA-256:
+     7d39a2fb552c5c36f61af8c8618a74a77ea058dca48b38612d784389e1fd50e0
+
+해시가 다르면 다른 버전의 모델 파일입니다. 동작이 달라질 수 있습니다.
